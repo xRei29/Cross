@@ -7,11 +7,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Api.Tests;
 
-public class OrdersApiTests : IClassFixture<WebApplicationFactory<Program>>
+public class OrdersApiTests : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client;
 
-    public OrdersApiTests(WebApplicationFactory<Program> factory)
+    public OrdersApiTests(ApiFactory factory)
     {
         _client = factory.CreateClient();
     }

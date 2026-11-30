@@ -446,3 +446,46 @@ dotnet test
 ```
 
 Core.Tests — 56, Api.Tests — 14.
+
+
+
+## Лабораторна 11. EF Core і SQLite
+
+Сховище замовлень перенесено з пам'яті в SQLite через EF Core. HTTP-маршрути та DTO не змінились.
+
+### Структура
+
+- `Core` не знає про EF (немає пакетів EF, залишився `IOrderStore`).
+- `Infrastructure` містить `AppDbContext`, `OrderRow`, `OrderLineRow`, `EfOrderStore` і міграції.
+- `Api` реєструє `AppDbContext` і `IOrderStore` як Scoped.
+
+### Рядок підключення
+
+`ConnectionStrings:AppDb` в `appsettings.json` (за замовчуванням `Data Source=data/app.db`). Відносний шлях рахується від `src/Api`. Інший файл можна задати змінною середовища `ConnectionStrings__AppDb`.
+
+### Міграції
+
+```powershell
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api --output-dir Migrations
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+
+Міграції лежать у git. Файл бази (`*.db`, `*.db-wal`, `*.db-shm`) у `.gitignore`.
+
+### Скинути базу
+
+```powershell
+Remove-Item src/Api/data/app.db*
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+
+У режимі Development застосунок сам застосовує міграції (`Migrate()`) і заповнює порожню таблицю демо-даними.
+
+### Тести
+
+```powershell
+dotnet test
+```
+
+Core.Tests — 56, Api.Tests — 16 (на тимчасовій БД), Infrastructure.Tests — 9 (SQLite в пам'яті). Разом 81.

@@ -490,3 +490,8 @@ data/orders.json
 # Lab 9: секрети й тимчасові файли запису
 secrets.json
 *.tmp
+
+# Lab 11: файли SQLite (база відтворюється міграціями)
+*.db
+*.db-shm
+*.db-wal
