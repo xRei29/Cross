@@ -8,11 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure;
 
-// Реалізація IOrderStore з Core на EF Core + SQLite.
+
 // DbContext не потокобезпечний, тому сховище живе як Scoped (один екземпляр на HTTP-запит).
 public sealed class EfOrderStore(AppDbContext db) : IOrderStore
 {
-    // Рядок БД -> доменне замовлення: лише через фабрику домену (Create, AddLine, Confirm/Cancel)
     private static Order ToDomain(OrderRow row) =>
         Order.FromDto(new OrderDto(
             row.Id,

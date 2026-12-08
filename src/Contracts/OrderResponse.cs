@@ -1,5 +1,6 @@
-namespace Api.Contracts;
+namespace Contracts;
 
+// DTO відповідей Api. Єдине визначення для Api і Web.
 public sealed record OrderLineResponse(string ProductId, string Name, decimal Price, int Quantity, decimal LineTotal);
 
 public sealed record OrderResponse(

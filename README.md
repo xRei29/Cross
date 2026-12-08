@@ -489,3 +489,69 @@ dotnet test
 ```
 
 Core.Tests — 56, Api.Tests — 16 (на тимчасовій БД), Infrastructure.Tests — 9 (SQLite в пам'яті). Разом 81.
+
+
+
+
+## Лабораторна 12. Blazor-клієнт до Api
+
+Проєкт `src/Web` (net10.0): другий клієнт того самого Api (перший: консольний Cli). Web не посилається на `Infrastructure`, не має рядка підключення до бази і не дублює бізнес-логіку: усе робить Api.
+
+### Де виконується код
+
+Обрано **Blazor Web App, режим Interactive Server** (`@rendermode InteractiveServer`). Код компонентів виконується на сервері Web, а в браузер по SignalR надходять лише оновлення інтерфейсу. Запит до Api робить сервер Web (HTTP між серверами), тому браузерний CORS до нього не застосовується. Політику CORS в Api все одно налаштовано для WebAssembly або іншого браузерного клієнта.
+
+### Структура
+
+- `src/Web`: `Program.cs`, `appsettings.json` (`Api:BaseUrl`), `Contracts/` (моделі форми, `ApiResult`), `Services/OrdersApiClient.cs`, `Components/Pages/` (`Orders.razor`, `OrderEdit.razor`).
+- `src/Contracts`: спільні DTO запитів і відповідей (`OrderResponse`, `PagedResponse`, `SaveOrderRequest`), на які посилаються Api і Web.
+
+### Запуск (два процеси)
+
+```powershell
+# Термінал 1
+dotnet run --project src/Api --urls http://localhost:5080
+# Термінал 2
+dotnet run --project src/Web --urls http://localhost:5090
+```
+
+- Api: http://localhost:5080 (Scalar: `/scalar/v1`)
+- Web: http://localhost:5090/orders
+
+### Ключі конфігурації
+
+| Ключ | Де | Значення за замовчуванням |
+|---|---|---|
+| `Api:BaseUrl` | `src/Web/appsettings.json` | `http://localhost:5080` |
+| `Cors:WebOrigin` | `src/Api/appsettings.json` | `http://localhost:5090` |
+| `Seed:DemoData` | Api (змінна `Seed__DemoData`) | `true`; `false` вимикає демо-дані |
+
+Адреси Api в `.razor` і `.cs` файлах Web немає, лише в конфігурації.
+
+### Можливості
+
+- Список замовлень: таблиця, стан завантаження, текст для порожнього списку, пошук, сортування і сторінки (виконує Api).
+- Створення і редагування замовлення з динамічними рядками; помилки 400 показуються біля полів, конфлікт 409 окремим повідомленням.
+- Видалення з підтвердженням у рядку, підтвердження замовлення.
+- Скасування запиту, якщо його замінив новіший або користувач пішов зі сторінки.
+- Обробка збоїв: Api недоступний, 404, 400.
+
+### Порожній список для демонстрації
+
+```powershell
+Remove-Item src/Api/data/app.db*
+$env:Seed__DemoData = "false"
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+Після демонстрації: `Remove-Item Env:Seed__DemoData`.
+
+### Тести
+
+```powershell
+dotnet test
+```
+
+Core.Tests: 56, Api.Tests: 23, Infrastructure.Tests: 9, Web.Tests: 14. Разом 102.
+
+\

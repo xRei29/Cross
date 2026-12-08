@@ -1,3 +1,4 @@
+using Contracts;
 using Api.Contracts;
 using Api.Endpoints;
 using Api.Infrastructure;
@@ -36,6 +37,15 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 // Сховище: Core знає лише інтерфейс IOrderStore, реалізація на EF підставляється тут
 builder.Services.AddScoped<IOrderStore, EfOrderStore>();
 
+// CORS: дозволяємо браузерному клієнту з origin Web (схема + хост + порт).
+// Для Blazor Interactive Server він не потрібен (запит до Api робить сервер Web),
+// але потрібен для WebAssembly або будь-якого іншого браузерного клієнта.
+string webOrigin = builder.Configuration["Cors:WebOrigin"] ?? "http://localhost:5090";
+builder.Services.AddCors(options => options.AddPolicy("web", policy => policy
+    .WithOrigins(webOrigin)
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
 var app = builder.Build();
 
 // У Development застосовуємо міграції й, якщо база порожня, додаємо тестові замовлення.
@@ -47,7 +57,9 @@ if (app.Environment.IsDevelopment())
     app.Logger.LogInformation("SQLite база: {Database}", db.Database.GetDbConnection().DataSource);
     db.Database.Migrate();
 
-    if (!db.Orders.Any())
+    // Seed:DemoData=false вимикає демо-дані (потрібно, щоб показати порожній список)
+    bool seedDemo = app.Configuration.GetValue("Seed:DemoData", true);
+    if (seedDemo && !db.Orders.Any())
     {
         var store = scope.ServiceProvider.GetRequiredService<IOrderStore>();
         foreach (var order in SampleData.Orders())
@@ -57,6 +69,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+app.UseCors("web");   // до MapOrders(), щоб політика діяла на маршрути
 
 if (app.Environment.IsDevelopment())
 {

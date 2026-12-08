@@ -1,3 +1,4 @@
+using Contracts;
 using Core.Domain;
 
 namespace Api.Contracts;

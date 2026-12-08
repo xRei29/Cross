@@ -1,0 +1,286 @@
+@page "/orders/new"
+@page "/orders/{Id}"
+@rendermode InteractiveServer
+@implements IDisposable
+@using global::Contracts
+@using System.ComponentModel.DataAnnotations
+@using Web.Contracts
+@using Web.Services
+@inject OrdersApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@Title</PageTitle>
+
+<h1>@Title</h1>
+<a href="/orders">← До списку</a>
+
+@if (loadError is not null)
+{
+    <div class="alert alert-danger mt-3">@loadError</div>
+}
+else if (model is null)
+{
+    <p class="mt-3"><em>Завантаження…</em></p>
+}
+else
+{
+    <EditForm Model="model" OnSubmit="SaveAsync" class="mt-3">
+        <DataAnnotationsValidator />
+
+        @if (result is { Ok: false })
+        {
+            <div class="alert alert-danger">
+                <div>@result.Message</div>
+                @foreach (var pair in UnmappedErrors())
+                {
+                    <div>@pair.Key: @(string.Join(" ", pair.Value))</div>
+                }
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Клієнт (CustomerId)</label>
+            <InputText class="form-control" @bind-Value="model.CustomerId" />
+            <ValidationMessage For="() => model.CustomerId" />
+            @foreach (var e in FieldErrors("CustomerId"))
+            {
+                <div class="text-danger small">@e</div>
+            }
+        </div>
+
+        <h5>Рядки замовлення</h5>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Артикул</th>
+                    <th>Назва</th>
+                    <th>Ціна</th>
+                    <th>К-сть</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < model.Lines.Count; i++)
+                {
+                    int index = i;
+                    var line = model.Lines[i];
+                    <tr>
+                        <td>
+                            <InputText class="form-control form-control-sm" @bind-Value="line.ProductId" />
+                            @foreach (var e in FieldErrors($"Lines[{index}].ProductId"))
+                            {
+                                <div class="text-danger small">@e</div>
+                            }
+                        </td>
+                        <td>
+                            <InputText class="form-control form-control-sm" @bind-Value="line.Name" />
+                            @foreach (var e in FieldErrors($"Lines[{index}].Name"))
+                            {
+                                <div class="text-danger small">@e</div>
+                            }
+                        </td>
+                        <td>
+                            <InputNumber class="form-control form-control-sm" @bind-Value="line.Price" />
+                            @foreach (var e in FieldErrors($"Lines[{index}].Price"))
+                            {
+                                <div class="text-danger small">@e</div>
+                            }
+                        </td>
+                        <td>
+                            <InputNumber class="form-control form-control-sm" @bind-Value="line.Quantity" />
+                            @foreach (var e in FieldErrors($"Lines[{index}].Quantity"))
+                            {
+                                <div class="text-danger small">@e</div>
+                            }
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    disabled="@(model.Lines.Count == 1)"
+                                    @onclick="() => RemoveLine(index)">✕</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @foreach (var e in FieldErrors("Lines"))
+        {
+            <div class="text-danger small mb-2">@e</div>
+        }
+
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" @onclick="AddLine">+ Додати рядок</button>
+        <p class="fw-bold">Сума: @model.Total.ToString("N2")</p>
+
+        <button type="submit" class="btn btn-primary" disabled="@saving">Зберегти</button>
+        <a class="btn btn-link" href="/orders">Скасувати</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private OrderEditModel? model;
+    private string? loadError;
+    private string? loadedKey;
+    private bool saving;
+    private CancellationTokenSource? cts;
+    private ApiResult? result;
+    private Dictionary<string, string[]>? serverErrors;
+    private readonly Dictionary<string, List<string>> clientErrors = new();
+
+    private bool IsNew => string.IsNullOrEmpty(Id);
+    private string Title => IsNew ? "Нове замовлення" : $"Редагування замовлення {Id}";
+
+    // Викликається і при першому показі, і коли змінився параметр Id (перехід /orders/A → /orders/B
+    // не створює компонент заново), тому тут, а не в OnInitializedAsync.
+    protected override async Task OnParametersSetAsync()
+    {
+        string key = Id ?? "";
+        if (loadedKey == key)
+            return;
+
+        loadedKey = key;
+        model = null;
+        loadError = null;
+        ClearErrors();
+
+        if (IsNew)
+        {
+            model = new OrderEditModel();
+            return;
+        }
+
+        // Додаткове 4: перехід на інше замовлення або сторінку скасовує незавершене завантаження
+        var previous = cts;
+        var source = cts = new CancellationTokenSource();
+        previous?.Cancel();
+        previous?.Dispose();
+        // Токен беремо одразу: після source.Dispose() звернення до source.Token кидає виняток
+        var token = source.Token;
+
+        try
+        {
+            var found = await Api.FindAsync(Id!, token);
+            if (found is null)
+                loadError = $"Замовлення {Id} не знайдено (404).";
+            else
+                model = OrderEditModel.From(found);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // користувач пішов зі сторінки або відкрив інше замовлення
+        }
+        catch (HttpRequestException ex)
+        {
+            loadError = OrdersApiClient.Describe(ex);
+        }
+    }
+
+    private async Task SaveAsync(EditContext context)
+    {
+        ClearErrors();
+
+        // Клієнтська перевірка: для зручності, не замість серверної
+        bool formValid = context.Validate();
+        bool linesValid = ValidateLines();
+        if (!formValid || !linesValid)
+            return;
+
+        saving = true;
+        try
+        {
+            var request = model!.ToRequest();
+            result = IsNew
+                ? await Api.CreateAsync(request)
+                : await Api.UpdateAsync(Id!, request);
+        }
+        finally
+        {
+            saving = false;
+        }
+
+        if (result.Ok)
+        {
+            Nav.NavigateTo("/orders");
+            return;
+        }
+
+        serverErrors = result.Errors;   // 400: помилки показуються біля полів
+    }
+
+    // Атрибути на рядках замовлення перевіряємо вручну, бо DataAnnotationsValidator дивиться лише на корінь моделі
+    private bool ValidateLines()
+    {
+        if (model!.Lines.Count == 0)
+        {
+            AddClientError("Lines", "Замовлення має містити хоча б один рядок.");
+            return false;
+        }
+
+        for (int i = 0; i < model.Lines.Count; i++)
+        {
+            var line = model.Lines[i];
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(line, new ValidationContext(line), results, validateAllProperties: true);
+
+            foreach (var r in results)
+                foreach (var member in r.MemberNames)
+                    AddClientError($"Lines[{i}].{member}", r.ErrorMessage ?? "Некоректне значення.");
+        }
+
+        return clientErrors.Count == 0;
+    }
+
+    private void AddClientError(string key, string text)
+    {
+        if (!clientErrors.TryGetValue(key, out var list))
+            clientErrors[key] = list = new List<string>();
+        list.Add(text);
+    }
+
+    // Ключі однакові для клієнтських і серверних помилок: "CustomerId", "Lines[0].Quantity"
+    private IEnumerable<string> FieldErrors(string key)
+    {
+        if (clientErrors.TryGetValue(key, out var own))
+            foreach (var text in own)
+                yield return text;
+
+        if (serverErrors is not null && serverErrors.TryGetValue(key, out var fromApi))
+            foreach (var text in fromApi)
+                yield return text;
+    }
+
+    // Помилки, для яких немає видимого поля, показуємо в загальному блоці
+    private IEnumerable<KeyValuePair<string, string[]>> UnmappedErrors() =>
+        serverErrors is null
+            ? Enumerable.Empty<KeyValuePair<string, string[]>>()
+            : serverErrors.Where(p => p.Key != "CustomerId"
+                                      && p.Key != "Lines"
+                                      && !p.Key.StartsWith("Lines[", StringComparison.Ordinal));
+
+    private void AddLine()
+    {
+        ClearErrors();
+        model!.Lines.Add(new OrderLineEditModel());
+    }
+
+    private void RemoveLine(int index)
+    {
+        ClearErrors();
+        if (model!.Lines.Count > 1)
+            model.Lines.RemoveAt(index);
+    }
+
+    private void ClearErrors()
+    {
+        result = null;
+        serverErrors = null;
+        clientErrors.Clear();
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}

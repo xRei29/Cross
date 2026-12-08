@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Api.Contracts;
 using Api.Filters;
+using Contracts;
 using Core;
 using Core.Abstractions;
 using Core.Configuration;
@@ -12,20 +13,26 @@ namespace Api.Endpoints;
 
 public static class OrderEndpoints
 {
+    // Поля, за якими Api вміє сортувати список (параметр sort)
+    private static readonly string[] SortFields = ["id", "customerId", "createdAt", "total", "status"];
+
     public static void MapOrders(this WebApplication app)
     {
         var group = app.MapGroup("/api/orders").WithTags("Orders");
 
-        // GET список: пагінація і пошук (додаткове 1) -> { items, total, page, pageSize }
+        // GET список: пагінація, пошук і сортування на боці Api -> { items, total, page, pageSize }
         group.MapGet("/", Results<Ok<PagedResponse<OrderResponse>>, ValidationProblem>
-            (IOrderStore store, int? page, int? pageSize, string? search) =>
+            (IOrderStore store, int? page, int? pageSize, string? search, string? sort, bool? desc) =>
         {
             int pageNumber = page ?? 1;
             int size = pageSize ?? 20;
+            string sortField = string.IsNullOrWhiteSpace(sort) ? "createdAt" : sort.Trim();
 
             var errors = new Dictionary<string, string[]>();
             if (pageNumber < 1) errors["page"] = ["Сторінка має бути не меншою за 1."];
             if (size is < 1 or > 100) errors["pageSize"] = ["Розмір сторінки — від 1 до 100."];
+            if (!SortFields.Any(f => string.Equals(f, sortField, StringComparison.OrdinalIgnoreCase)))
+                errors["sort"] = [$"Невідоме поле сортування. Дозволені: {string.Join(", ", SortFields)}."];
             if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
 
             IEnumerable<Order> query = store.List();
@@ -37,7 +44,7 @@ public static class OrderEndpoints
                     o.CustomerId.Contains(term, StringComparison.OrdinalIgnoreCase));
             }
 
-            List<Order> filtered = query.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).ToList();
+            List<Order> filtered = ApplySort(query, sortField, desc ?? false).ToList();
             List<OrderResponse> items = filtered
                 .Skip((pageNumber - 1) * size)
                 .Take(size)
@@ -105,6 +112,23 @@ public static class OrderEndpoints
             return TypedResults.Ok(order.ToResponse());
         })
         .ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    // Сортування за полем sort і напрямком desc; за однакового ключа порядок стабілізує Id
+    private static IEnumerable<Order> ApplySort(IEnumerable<Order> source, string field, bool descending)
+    {
+        Func<Order, object> key = field.ToLowerInvariant() switch
+        {
+            "id" => o => o.Id,
+            "customerid" => o => o.CustomerId,
+            "total" => o => o.Total,
+            "status" => o => o.Status.ToString(),
+            _ => o => o.CreatedAt
+        };
+
+        return descending
+            ? source.OrderByDescending(key).ThenByDescending(o => o.Id)
+            : source.OrderBy(key).ThenBy(o => o.Id);
     }
 
     // Валідний запит гарантовано проходить інваріанти домену, тому тут без додаткових перевірок.
