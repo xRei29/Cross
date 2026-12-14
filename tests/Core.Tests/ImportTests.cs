@@ -1,12 +1,14 @@
 using Core.Domain;
 using Core.Events;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests;
 
 public class ImportTests
 {
+    private static readonly int[] ExpectedPercents = [50, 100];
+    private static readonly string[] StreamedIds = ["J-1", "J-2"];
+
     // ---------- OrderService.ImportAsync з підмінним імпортером ----------
 
     [Fact]
@@ -50,7 +52,7 @@ public class ImportTests
 
         // Файлу "any.json" не існує, але має бути саме скасування, а не FileNotFoundException/StorageException.
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => service.ImportAsync(new JsonOrderImporter(), "any.json", cts.Token));
+            () => service.ImportAsync(new JsonOrderImporter(), "any.json", ct: cts.Token));
     }
 
     [Fact]
@@ -60,7 +62,7 @@ public class ImportTests
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new JsonOrderImporter().ImportAsync("any.json", cts.Token));
+            () => new JsonOrderImporter().ImportAsync("any.json", ct: cts.Token));
     }
 
     [Fact]
@@ -69,7 +71,7 @@ public class ImportTests
         var service = TestData.NewService();
         using var cts = new CancellationTokenSource();
 
-        Task task = service.ImportAsync(FakeImporter.Endless(), "any.json", cts.Token);
+        Task task = service.ImportAsync(FakeImporter.Endless(), "any.json", ct: cts.Token);
         cts.CancelAfter(50);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
@@ -88,7 +90,7 @@ public class ImportTests
         timeoutCts.CancelAfter(50);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => service.ImportAsync(FakeImporter.Endless(), "any.json", linked.Token));
+            () => service.ImportAsync(FakeImporter.Endless(), "any.json", ct: linked.Token));
 
         Assert.True(timeoutCts.IsCancellationRequested);
         Assert.False(userCts.IsCancellationRequested);   // саме так відрізняємо таймаут від скасування користувачем
@@ -104,7 +106,7 @@ public class ImportTests
         userCts.CancelAfter(50);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => service.ImportAsync(FakeImporter.Endless(), "any.json", linked.Token));
+            () => service.ImportAsync(FakeImporter.Endless(), "any.json", ct: linked.Token));
 
         Assert.True(userCts.IsCancellationRequested);
         Assert.False(timeoutCts.IsCancellationRequested);
@@ -126,7 +128,7 @@ public class ImportTests
             Assert.Equal(2, orders.Count);
             Assert.Equal(21m, orders[0].Total);              // 10.5 × 2
             Assert.Equal(OrderStatus.Confirmed, orders[1].Status);
-            Assert.Equal(new[] { 50, 100 }, percents);
+            Assert.Equal(ExpectedPercents, percents);
         }
         finally
         {
@@ -212,10 +214,10 @@ public class ImportTests
         try
         {
             var ids = new List<string>();
-            await foreach (Order o in new JsonOrderImporter().StreamAsync(path))
+            await foreach (Order o in JsonOrderImporter.StreamAsync(path))
                 ids.Add(o.Id);
 
-            Assert.Equal(new[] { "J-1", "J-2" }, ids);
+            Assert.Equal(StreamedIds, ids);
         }
         finally
         {
@@ -234,7 +236,7 @@ public class ImportTests
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             {
-                await foreach (Order _ in new JsonOrderImporter().StreamAsync(path).WithCancellation(cts.Token))
+                await foreach (Order _ in JsonOrderImporter.StreamAsync(path).WithCancellation(cts.Token))
                 {
                 }
             });

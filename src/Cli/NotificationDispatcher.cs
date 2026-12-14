@@ -1,5 +1,7 @@
-using Core.Events;              
-using Core.Notifications;       
+using Core.Events;
+using Core.Notifications;
+
+namespace Cli;
 
 public sealed class NotificationDispatcher(IEnumerable<INotificationSink> sinks)
 // sinks — список підписників, переданий через конструктор 

@@ -1,6 +1,6 @@
-using Contracts;
 using System.Net;
 using System.Text;
+using Contracts;
 using Web.Contracts;
 using Web.Services;
 
@@ -124,7 +124,7 @@ public class OrdersApiClientTests
     [Fact]
     public void BuildListUrl_Default_HasOnlyPaging()
     {
-        Assert.Equal("api/orders?page=1&pageSize=10", OrdersApiClient.BuildListUrl(new OrdersQuery()));
+        Assert.Equal("api/v1/orders?page=1&pageSize=10", OrdersApiClient.BuildListUrl(new OrdersQuery()));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class OrdersApiClientTests
     {
         var url = OrdersApiClient.BuildListUrl(new OrdersQuery("a b", "total", true, 2, 5));
 
-        Assert.Equal("api/orders?page=2&pageSize=5&search=a%20b&sort=total&desc=true", url);
+        Assert.Equal("api/v1/orders?page=2&pageSize=5&search=a%20b&sort=total&desc=true", url);
     }
 
     [Fact]

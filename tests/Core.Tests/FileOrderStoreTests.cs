@@ -1,12 +1,13 @@
 using System.Text.Json;
 using Core.Domain;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests;
 
 public class FileOrderStoreTests
 {
+    private static readonly string[] ReplacedIds = ["NEW-1", "NEW-2"];
+
     // Кожен тест працює у власному тимчасовому каталозі, який видаляється у finally.
     private static (string Dir, string File) NewTempFile()
     {
@@ -172,7 +173,7 @@ public class FileOrderStoreTests
             new FileOrderStore(file).ReplaceAll([MakeOrder("NEW-1"), MakeOrder("NEW-2")]);
 
             var ids = new FileOrderStore(file).List().Select(o => o.Id).ToList();
-            Assert.Equal(new[] { "NEW-1", "NEW-2" }, ids);
+            Assert.Equal(ReplacedIds, ids);
         }
         finally { Cleanup(dir); }
     }

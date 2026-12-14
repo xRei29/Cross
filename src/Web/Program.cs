@@ -1,5 +1,5 @@
-using Web.Services;
 using Web.Components;
+using Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

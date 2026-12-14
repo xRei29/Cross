@@ -18,7 +18,7 @@ public static class OrderEndpoints
 
     public static void MapOrders(this WebApplication app)
     {
-        var group = app.MapGroup("/api/orders").WithTags("Orders");
+        var group = app.MapGroup("/api/v1/orders").WithTags("Orders");
 
         // GET список: пагінація, пошук і сортування на боці Api -> { items, total, page, pageSize }
         group.MapGet("/", Results<Ok<PagedResponse<OrderResponse>>, ValidationProblem>
@@ -55,17 +55,19 @@ public static class OrderEndpoints
         });
 
         // GET за id
-        group.MapGet("/{id}", Results<Ok<OrderResponse>, NotFound> (string id, IOrderStore store) =>
+        group.MapGet("/{id}", Results<Ok<OrderResponse>, ProblemHttpResult> (string id, IOrderStore store) =>
             store.GetById(id) is { } found
                 ? TypedResults.Ok(found.ToResponse())
-                : TypedResults.NotFound());
+                : OrderNotFound(id))
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         // GET сума замовлення (маршрут варіанту)
-        group.MapGet("/{id}/total", Results<Ok<OrderTotalResponse>, NotFound>
+        group.MapGet("/{id}/total", Results<Ok<OrderTotalResponse>, ProblemHttpResult>
             (string id, IOrderStore store, IOptions<OrdersOptions> options) =>
             store.GetById(id) is { } found
                 ? TypedResults.Ok(new OrderTotalResponse(found.Id, found.Total, options.Value.Currency))
-                : TypedResults.NotFound());
+                : OrderNotFound(id))
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         // POST: валідація робиться фільтром (до обробника)
         group.MapPost("/", Results<Created<OrderResponse>, ValidationProblem>
@@ -75,16 +77,16 @@ public static class OrderEndpoints
             Order created = BuildOrder(id, request, createdAt: null);
 
             store.Add(created);
-            return TypedResults.Created($"/api/orders/{created.Id}", created.ToResponse());
+            return TypedResults.Created($"/api/v1/orders/{created.Id}", created.ToResponse());
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>();
 
         // PUT повністю замінює замовлення; змінювати можна лише Draft (інакше 409 від обробника винятків)
-        group.MapPut("/{id}", Results<Ok<OrderResponse>, NotFound, ValidationProblem>
+        group.MapPut("/{id}", Results<Ok<OrderResponse>, ProblemHttpResult, ValidationProblem>
             (string id, SaveOrderRequest request, IOrderStore store) =>
         {
             if (store.GetById(id) is not { } existing)
-                return TypedResults.NotFound();
+                return OrderNotFound(id);
 
             if (existing.Status != OrderStatus.Draft)
                 throw new DomainException(
@@ -95,24 +97,34 @@ public static class OrderEndpoints
             return TypedResults.Ok(replacement.ToResponse());
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>()
+        .ProducesProblem(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status409Conflict);
 
         // DELETE
-        group.MapDelete("/{id}", Results<NoContent, NotFound> (string id, IOrderStore store) =>
-            store.Remove(id) ? TypedResults.NoContent() : TypedResults.NotFound());
+        group.MapDelete("/{id}", Results<NoContent, ProblemHttpResult> (string id, IOrderStore store) =>
+            store.Remove(id) ? TypedResults.NoContent() : OrderNotFound(id))
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         // Підтвердження замовлення; повторне або недозволене -> DomainException -> 409
-        group.MapPost("/{id}/confirm", Results<Ok<OrderResponse>, NotFound> (string id, IOrderStore store) =>
+        group.MapPost("/{id}/confirm", Results<Ok<OrderResponse>, ProblemHttpResult> (string id, IOrderStore store) =>
         {
             if (store.GetById(id) is not { } order)
-                return TypedResults.NotFound();
+                return OrderNotFound(id);
 
             order.Confirm();
             store.Update(order);
             return TypedResults.Ok(order.ToResponse());
         })
+        .ProducesProblem(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status409Conflict);
     }
+
+    // Єдиний формат 404: application/problem+json з title і detail (так само, як 400 і 409)
+    private static ProblemHttpResult OrderNotFound(string id) =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Замовлення не знайдено",
+            detail: $"Замовлення з id {id} не існує.");
 
     // Сортування за полем sort і напрямком desc; за однакового ключа порядок стабілізує Id
     private static IEnumerable<Order> ApplySort(IEnumerable<Order> source, string field, bool descending)

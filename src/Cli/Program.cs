@@ -1,12 +1,11 @@
-﻿using System.Reflection;
+using System.Reflection;
+using Cli;
 using Core;
 using Core.Abstractions;
 using Core.Configuration;
 using Core.Domain;
-using Core.Dto;
 using Core.Events;
 using Core.Import;
-using Core.Notifications;
 using Core.Reports;
 using Core.Services;
 using Core.Storage;
@@ -177,7 +176,7 @@ Console.WriteLine($"У знімку лишилось: {snapshot.Count}");
 Console.WriteLine();
 Console.WriteLine("=== Звіти ===");
 var items = service.All();
-var command = args.FirstOrDefault(a => !a.StartsWith("--")) ?? "report-top";
+var command = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal)) ?? "report-top";
 
 switch (command)
 {
@@ -333,8 +332,7 @@ static async Task RunImportAsync(OrderService service, string[] args)
             if (stream)
             {
                 int n = 0;
-                var streamer = new JsonOrderImporter();
-                await foreach (Order o in streamer.StreamAsync(path, ct).WithCancellation(ct))
+                await foreach (Order o in JsonOrderImporter.StreamAsync(path, ct).WithCancellation(ct))
                 {
                     if (slow) await Task.Delay(200, ct);
                     n++;
@@ -347,7 +345,7 @@ static async Task RunImportAsync(OrderService service, string[] args)
                 IOrderImporter importer = new JsonOrderImporter();
                 if (slow) importer = new SlowOrderImporter(importer, TimeSpan.FromMilliseconds(200));
 
-                var (added, skipped) = await service.ImportAsync(importer, path, ct, progress); // передача ct у сервіс
+                var (added, skipped) = await service.ImportAsync(importer, path, progress, ct); // передача ct у сервіс
                 progress.Finish();
                 Console.WriteLine($"Імпортовано: {added}, пропущено (вже є): {skipped}");
             }

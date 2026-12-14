@@ -7,7 +7,7 @@ namespace Core.Tests;
 internal sealed class FakeImporter(Func<CancellationToken, Task<IReadOnlyList<Order>>> work) : IOrderImporter
 {
     public Task<IReadOnlyList<Order>> ImportAsync(
-        string path, CancellationToken ct = default, IProgress<int>? progress = null) => work(ct);
+        string path, IProgress<int>? progress = null, CancellationToken ct = default) => work(ct);
 
     /// <summary>Миттєво повертає задані замовлення.</summary>
     public static FakeImporter Returning(params Order[] orders) =>

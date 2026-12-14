@@ -10,8 +10,9 @@ public sealed record EnvironmentReport(
     string ReportedRid,
     string BaseDirectory,
     string BuildNote);
-    
 
+
+[Obsolete("Лишається як демонстрація умовної компіляції (lab2); у застосунках не викликається.")]
 public static class EnvironmentInfo
 {
 #if NET9_0_OR_GREATER

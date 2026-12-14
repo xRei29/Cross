@@ -4,11 +4,11 @@
 GET {{host}}/health
 
 ### Список (пагінація і пошук)
-GET {{host}}/api/orders?page=1&pageSize=5&search=CUST-001
+GET {{host}}/api/v1/orders?page=1&pageSize=5&search=CUST-001
 
 ### Створити замовлення
 # @name create
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -22,13 +22,13 @@ Content-Type: application/json
 @id = {{create.response.body.$.id}}
 
 ### Прочитати за id
-GET {{host}}/api/orders/{{id}}
+GET {{host}}/api/v1/orders/{{id}}
 
 ### Сума замовлення
-GET {{host}}/api/orders/{{id}}/total
+GET {{host}}/api/v1/orders/{{id}}/total
 
 ### Оновити (PUT)
-PUT {{host}}/api/orders/{{id}}
+PUT {{host}}/api/v1/orders/{{id}}
 Content-Type: application/json
 
 {
@@ -39,19 +39,19 @@ Content-Type: application/json
 }
 
 ### PUT з помилками -> 400
-PUT {{host}}/api/orders/{{id}}
+PUT {{host}}/api/v1/orders/{{id}}
 Content-Type: application/json
 
 { "customerId": "", "lines": [] }
 
 ### Підтвердити
-POST {{host}}/api/orders/{{id}}/confirm
+POST {{host}}/api/v1/orders/{{id}}/confirm
 
 ### Підтвердити ще раз -> 409
-POST {{host}}/api/orders/{{id}}/confirm
+POST {{host}}/api/v1/orders/{{id}}/confirm
 
 ### Видалити -> 204
-DELETE {{host}}/api/orders/{{id}}
+DELETE {{host}}/api/v1/orders/{{id}}
 
 ### Після DELETE -> 404
-GET {{host}}/api/orders/{{id}}
+GET {{host}}/api/v1/orders/{{id}}

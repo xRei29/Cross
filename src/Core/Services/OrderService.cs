@@ -48,13 +48,13 @@ public sealed class OrderService(IOrderStore store)
     public async Task<(int Added, int Skipped)> ImportAsync(
         IOrderImporter importer,
         string path,
-        CancellationToken ct = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ct.ThrowIfCancellationRequested();
 
-        IReadOnlyList<Order> imported = await importer.ImportAsync(path, ct, progress);
+        IReadOnlyList<Order> imported = await importer.ImportAsync(path, progress, ct);
 
         int added = 0, skipped = 0;
         foreach (Order order in imported)
