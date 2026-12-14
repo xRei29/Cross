@@ -20,3 +20,7 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 dotnet_sort_system_directives_first = true
 dotnet_diagnostic.CA1001.severity = warning
 dotnet_diagnostic.IDE0005.severity = warning
+
+# Назви тестів мають вигляд Метод_Умова_Результат, тому CA1707 вимкнено лише для tests
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

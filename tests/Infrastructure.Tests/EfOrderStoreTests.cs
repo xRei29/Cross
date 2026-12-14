@@ -39,7 +39,7 @@ public sealed class EfOrderStoreTests : IDisposable
     {
         using var db = NewContext();
 
-        Assert.Contains(db.Database.GetAppliedMigrations(), m => m.EndsWith("_InitialCreate"));
+        Assert.Contains(db.Database.GetAppliedMigrations(), m => m.EndsWith("_InitialCreate", StringComparison.Ordinal));
         Assert.Empty(db.Database.GetPendingMigrations());
     }
 

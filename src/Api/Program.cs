@@ -54,7 +54,8 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    app.Logger.LogInformation("SQLite база: {Database}", db.Database.GetDbConnection().DataSource);
+    string database = db.Database.GetDbConnection().DataSource;
+    LogDatabasePath(app.Logger, database);
     db.Database.Migrate();
 
     // Seed:DemoData=false вимикає демо-дані (потрібно, щоб показати порожній список)
@@ -107,4 +108,9 @@ static string ResolveConnectionString(IConfiguration configuration, string conte
 }
 
 // Потрібно, щоб WebApplicationFactory<Program> бачив точку входу в інтеграційних тестах
-public partial class Program { }
+public partial class Program
+{
+    // Згенерований метод логування: шаблон розбирається один раз, а не при кожному виклику
+    [LoggerMessage(Level = LogLevel.Information, Message = "SQLite база: {Database}")]
+    private static partial void LogDatabasePath(ILogger logger, string database);
+}

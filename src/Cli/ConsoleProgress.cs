@@ -1,3 +1,5 @@
+namespace Cli;
+
 /// <summary>
 /// Синхронна реалізація IProgress&lt;int&gt;. Стандартний Progress&lt;T&gt; у консолі викликає обробник
 /// у пулі потоків (немає SynchronizationContext), тому рядки могли б з'являтись після завершення програми.

@@ -18,8 +18,8 @@ public sealed class JsonOrderImporter : IOrderImporter
 
     public async Task<IReadOnlyList<Order>> ImportAsync(
         string path,
-        CancellationToken ct = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null,
+        CancellationToken ct = default)
     {
 
         ct.ThrowIfCancellationRequested();
@@ -70,7 +70,7 @@ public sealed class JsonOrderImporter : IOrderImporter
 
     // Потокове читання: замовлення віддаються по одному, не завантажуючи весь файл у пам'ять.
 
-    public async IAsyncEnumerable<Order> StreamAsync(
+    public static async IAsyncEnumerable<Order> StreamAsync(
         string path,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
