@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Api.Contracts;
 using Api.Endpoints;
 using Api.Infrastructure;
@@ -16,6 +17,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();                       // формат помилок RFC 9457
+// Єдиний стиль імен JSON задано явно (camelCase), а не покладаємося на значення за замовчуванням
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();   // DomainException -> 409
 
 // Некоректне тіло (кривий JSON, "quantity":"abc") -> 400 без винятку, а не 500
