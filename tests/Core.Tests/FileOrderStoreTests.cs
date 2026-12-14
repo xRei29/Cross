@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Core.Domain;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests;
 

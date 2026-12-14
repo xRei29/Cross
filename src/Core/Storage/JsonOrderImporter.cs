@@ -21,9 +21,9 @@ public sealed class JsonOrderImporter : IOrderImporter
         CancellationToken ct = default,
         IProgress<int>? progress = null)
     {
-        
+
         ct.ThrowIfCancellationRequested();
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);    
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         List<OrderDto?> dtos;
         try
@@ -67,9 +67,9 @@ public sealed class JsonOrderImporter : IOrderImporter
         return result;
     }
 
-    
+
     // Потокове читання: замовлення віддаються по одному, не завантажуючи весь файл у пам'ять.
-    
+
     public async IAsyncEnumerable<Order> StreamAsync(
         string path,
         [EnumeratorCancellation] CancellationToken ct = default)
@@ -77,7 +77,7 @@ public sealed class JsonOrderImporter : IOrderImporter
         ct.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        
+
         await using var stream = new FileStream(
             path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 4096, useAsync: true);
 

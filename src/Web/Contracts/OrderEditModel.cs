@@ -1,5 +1,5 @@
-using Contracts;
 using System.ComponentModel.DataAnnotations;
+using Contracts;
 
 namespace Web.Contracts;
 

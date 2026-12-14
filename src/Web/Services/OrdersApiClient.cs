@@ -1,7 +1,6 @@
-using Contracts;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
+using Contracts;
 using Web.Contracts;
 
 namespace Web.Services;

@@ -1,6 +1,6 @@
-using Contracts;
 using System.Net;
 using System.Text;
+using Contracts;
 using Web.Contracts;
 using Web.Services;
 

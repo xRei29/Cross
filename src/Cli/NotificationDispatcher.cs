@@ -1,5 +1,5 @@
-using Core.Events;              
-using Core.Notifications;       
+using Core.Events;
+using Core.Notifications;
 
 public sealed class NotificationDispatcher(IEnumerable<INotificationSink> sinks)
 // sinks — список підписників, переданий через конструктор 

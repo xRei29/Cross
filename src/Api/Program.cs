@@ -1,7 +1,7 @@
-using Contracts;
 using Api.Contracts;
 using Api.Endpoints;
 using Api.Infrastructure;
+using Contracts;
 using Core;
 using Core.Abstractions;
 using Core.Configuration;
