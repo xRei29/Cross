@@ -156,38 +156,39 @@ else
         }
     }
 
-    private async Task LoadAsync()
+   private async Task LoadAsync()
+{
+    // Додаткове 4: новий запит скасовує попередній
+    var previous = cts;                                  // токен попереднього запиту
+    var source = cts = new CancellationTokenSource();    // новий токен для цього запиту
+    previous?.Cancel();                                  // скасовуємо попередній, якщо він ще летить
+    previous?.Dispose();                                 // звільняємо старий токен
+    var token = source.Token;                            // токен саме цього запиту
+
+    loading = true;
+    try
     {
-        // Додаткове 4: новий запит скасовує попередній, який ще не завершився
-        var previous = cts;
-        var source = cts = new CancellationTokenSource();
-        previous?.Cancel();
-        previous?.Dispose();
-        var token = source.Token;
+        var query = new OrdersQuery(search, sortField, desc, pageNumber, PageSize);
+        var result = await Api.ListAsync(query, token);  // токен іде в HttpClient
 
-        loading = true;
-        try
-        {
-            var query = new OrdersQuery(search, sortField, desc, pageNumber, PageSize);
-            var result = await Api.ListAsync(query, token);
-
-            items = result.Items.ToList();
-            total = result.Total;
-            error = null;
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            // Нас замінив новіший запит; "loading" вимкне саме він
-            Logger.LogInformation("Запит списку скасовано: його замінив новіший.");
-            return;
-        }
-        catch (HttpRequestException ex)
-        {
-            error = OrdersApiClient.Describe(ex);
-        }
-
-        loading = false;
+        items = result.Items.ToList();
+        total = result.Total;
+        error = null;
     }
+    catch (OperationCanceledException) when (token.IsCancellationRequested)
+    {
+        // Скасував нас новіший запит: це не помилка, виходимо тихо
+        // loading не вимикаємо, його вимкне новіший запит
+        Logger.LogInformation("Запит списку скасовано: його замінив новіший.");
+        return;
+    }
+    catch (HttpRequestException ex)
+    {
+        error = OrdersApiClient.Describe(ex);            // Api недоступний або код помилки
+    }
+
+    loading = false;                                     // цей запит завершився сам
+}
 
     private async Task ConfirmAsync(OrderResponse item)
     {
@@ -214,10 +215,10 @@ else
         await LoadAsync();   // оновлюємо лише таблицю, сторінка не перезавантажується
     }
 
-    // Користувач пішов зі сторінки: незавершений запит скасовуємо
-    public void Dispose()
-    {
-        cts?.Cancel();
-        cts?.Dispose();
-    }
+    // Користувач пішов зі сторінки: скасовуємо незавершений запит
+public void Dispose()
+{
+    cts?.Cancel();     // зупиняємо запит, який ще летить
+    cts?.Dispose();    // звільняємо токен
+}
 }
