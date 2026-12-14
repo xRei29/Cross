@@ -27,7 +27,7 @@ public sealed class OrdersApiClient(HttpClient http)
                 parts.Add("desc=true");
         }
 
-        return "api/orders?" + string.Join("&", parts);
+        return "api/v1/orders?" + string.Join("&", parts);
     }
 
     // Читання: недоступний Api або код помилки дають HttpRequestException, його ловить сторінка
@@ -38,7 +38,7 @@ public sealed class OrdersApiClient(HttpClient http)
     // 404 тут не виняток, а відповідь "такого немає" (null)
     public async Task<OrderResponse?> FindAsync(string id, CancellationToken ct = default)
     {
-        using var response = await http.GetAsync($"api/orders/{Uri.EscapeDataString(id)}", ct);
+        using var response = await http.GetAsync($"api/v1/orders/{Uri.EscapeDataString(id)}", ct);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
@@ -48,16 +48,16 @@ public sealed class OrdersApiClient(HttpClient http)
     }
 
     public Task<ApiResult> CreateAsync(SaveOrderRequest request, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/orders", request, ct);
+        SendAsync(HttpMethod.Post, "api/v1/orders", request, ct);
 
     public Task<ApiResult> UpdateAsync(string id, SaveOrderRequest request, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/orders/{Uri.EscapeDataString(id)}", request, ct);
+        SendAsync(HttpMethod.Put, $"api/v1/orders/{Uri.EscapeDataString(id)}", request, ct);
 
     public Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Delete, $"api/orders/{Uri.EscapeDataString(id)}", null, ct);
+        SendAsync(HttpMethod.Delete, $"api/v1/orders/{Uri.EscapeDataString(id)}", null, ct);
 
     public Task<ApiResult> ConfirmAsync(string id, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, $"api/orders/{Uri.EscapeDataString(id)}/confirm", null, ct);
+        SendAsync(HttpMethod.Post, $"api/v1/orders/{Uri.EscapeDataString(id)}/confirm", null, ct);
 
     // Запис: усі відповіді Api перетворюються на ApiResult, який сторінка просто показує
     private async Task<ApiResult> SendAsync(HttpMethod method, string url, object? body, CancellationToken ct)

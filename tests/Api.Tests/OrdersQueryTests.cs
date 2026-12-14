@@ -18,7 +18,7 @@ public class OrdersQueryTests : IClassFixture<ApiFactory>
     public async Task List_SortByTotalDescending_IsOrderedByTotal()
     {
         var page = await _client.GetFromJsonAsync<PagedResponse<OrderResponse>>(
-            "/api/orders?sort=total&desc=true&pageSize=100");
+            "/api/v1/orders?sort=total&desc=true&pageSize=100");
 
         Assert.NotNull(page);
         Assert.True(page!.Items.Count >= 2);
@@ -30,7 +30,7 @@ public class OrdersQueryTests : IClassFixture<ApiFactory>
     public async Task List_SortByTotalAscending_IsOrderedByTotal()
     {
         var page = await _client.GetFromJsonAsync<PagedResponse<OrderResponse>>(
-            "/api/orders?sort=total&pageSize=100");
+            "/api/v1/orders?sort=total&pageSize=100");
 
         Assert.NotNull(page);
         Assert.True(page!.Items.Count >= 2);
@@ -41,7 +41,7 @@ public class OrdersQueryTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task List_UnknownSort_Returns400()
     {
-        var response = await _client.GetAsync("/api/orders?sort=bogus");
+        var response = await _client.GetAsync("/api/v1/orders?sort=bogus");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
@@ -52,11 +52,11 @@ public class OrdersQueryTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task List_Search_IsAppliedByApi()
     {
-        var create = await _client.PostAsJsonAsync("/api/orders",
+        var create = await _client.PostAsJsonAsync("/api/v1/orders",
             new SaveOrderRequest("CUST-FINDME", [new SaveOrderLineRequest("P-1", "Мишка", 10m, 1)]));
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
 
-        var page = await _client.GetFromJsonAsync<PagedResponse<OrderResponse>>("/api/orders?search=FINDME");
+        var page = await _client.GetFromJsonAsync<PagedResponse<OrderResponse>>("/api/v1/orders?search=FINDME");
 
         Assert.NotNull(page);
         Assert.Equal(1, page!.Total);

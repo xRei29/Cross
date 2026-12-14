@@ -29,7 +29,7 @@ public class ProblemDetailsTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task InvalidBody_Returns400_WithProblemDetailsAndErrors()
     {
-        var response = await _client.PostAsJsonAsync("/api/orders",
+        var response = await _client.PostAsJsonAsync("/api/v1/orders",
             new SaveOrderRequest("", [new SaveOrderLineRequest("P-1", "Мишка", 10m, 1)]));
 
         var json = await ReadProblemAsync(response, HttpStatusCode.BadRequest);
@@ -40,7 +40,7 @@ public class ProblemDetailsTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task MissingOrder_Returns404_WithProblemDetails()
     {
-        var response = await _client.GetAsync("/api/orders/no-such-id");
+        var response = await _client.GetAsync("/api/v1/orders/no-such-id");
 
         var json = await ReadProblemAsync(response, HttpStatusCode.NotFound);
 
@@ -50,12 +50,12 @@ public class ProblemDetailsTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task DomainViolation_Returns409_WithProblemDetails()
     {
-        var created = await _client.PostAsJsonAsync("/api/orders",
+        var created = await _client.PostAsJsonAsync("/api/v1/orders",
             new SaveOrderRequest("CUST-001", [new SaveOrderLineRequest("P-1", "Мишка", 10m, 1)]));
         var order = await created.Content.ReadFromJsonAsync<OrderResponse>();
 
-        await _client.PostAsync($"/api/orders/{order!.Id}/confirm", null);
-        var second = await _client.PostAsync($"/api/orders/{order.Id}/confirm", null);
+        await _client.PostAsync($"/api/v1/orders/{order!.Id}/confirm", null);
+        var second = await _client.PostAsync($"/api/v1/orders/{order.Id}/confirm", null);
 
         await ReadProblemAsync(second, HttpStatusCode.Conflict);
     }

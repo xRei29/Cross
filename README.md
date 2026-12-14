@@ -408,21 +408,21 @@ dotnet run --project src/Api --urls http://localhost:5080
 
 | Метод | Шлях | Тіло | Коди |
 |---|---|---|---|
-| GET | `/api/orders?page&pageSize&search` | — | 200, 400 |
-| GET | `/api/orders/{id}` | — | 200, 404 |
-| GET | `/api/orders/{id}/total` | — | 200, 404 |
-| POST | `/api/orders` | `SaveOrderRequest` | 201 (+Location), 400 |
-| PUT | `/api/orders/{id}` | `SaveOrderRequest` | 200, 400, 404, 409 |
-| DELETE | `/api/orders/{id}` | — | 204, 404 |
-| POST | `/api/orders/{id}/confirm` | — | 200, 404, 409 |
+| GET | `/api/v1/orders?page&pageSize&search` | — | 200, 400 |
+| GET | `/api/v1/orders/{id}` | — | 200, 404 |
+| GET | `/api/v1/orders/{id}/total` | — | 200, 404 |
+| POST | `/api/v1/orders` | `SaveOrderRequest` | 201 (+Location), 400 |
+| PUT | `/api/v1/orders/{id}` | `SaveOrderRequest` | 200, 400, 404, 409 |
+| DELETE | `/api/v1/orders/{id}` | — | 204, 404 |
+| POST | `/api/v1/orders/{id}/confirm` | — | 200, 404, 409 |
 
 ### Приклади curl (PowerShell: `curl.exe`)
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new()
-'{"customerId":"CUST-001","lines":[{"productId":"P-1","name":"Мишка","price":100,"quantity":2}]}' | curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json; charset=utf-8" --data-binary "@-"
-curl.exe -i http://localhost:5080/api/orders/ORD-001/total
-curl.exe -i -X DELETE http://localhost:5080/api/orders/<id>
+'{"customerId":"CUST-001","lines":[{"productId":"P-1","name":"Мишка","price":100,"quantity":2}]}' | curl.exe -i -X POST http://localhost:5080/api/v1/orders -H "Content-Type: application/json; charset=utf-8" --data-binary "@-"
+curl.exe -i http://localhost:5080/api/v1/orders/ORD-001/total
+curl.exe -i -X DELETE http://localhost:5080/api/v1/orders/<id>
 ```
 
 ### Помилки

@@ -18,7 +18,7 @@ public static class OrderEndpoints
 
     public static void MapOrders(this WebApplication app)
     {
-        var group = app.MapGroup("/api/orders").WithTags("Orders");
+        var group = app.MapGroup("/api/v1/orders").WithTags("Orders");
 
         // GET список: пагінація, пошук і сортування на боці Api -> { items, total, page, pageSize }
         group.MapGet("/", Results<Ok<PagedResponse<OrderResponse>>, ValidationProblem>
@@ -77,7 +77,7 @@ public static class OrderEndpoints
             Order created = BuildOrder(id, request, createdAt: null);
 
             store.Add(created);
-            return TypedResults.Created($"/api/orders/{created.Id}", created.ToResponse());
+            return TypedResults.Created($"/api/v1/orders/{created.Id}", created.ToResponse());
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>();
 

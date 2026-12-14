@@ -46,7 +46,7 @@ public class PersistenceApiTests : IClassFixture<ApiFactory>
             {
                 var client = first.CreateClient();
                 var request = new SaveOrderRequest("CUST-001", [new SaveOrderLineRequest("P-1", "Mouse", 100m, 2)]);
-                var response = await client.PostAsJsonAsync("/api/orders", request);
+                var response = await client.PostAsJsonAsync("/api/v1/orders", request);
 
                 Assert.Equal(HttpStatusCode.Created, response.StatusCode);
                 var created = await response.Content.ReadFromJsonAsync<OrderResponse>();
@@ -57,7 +57,7 @@ public class PersistenceApiTests : IClassFixture<ApiFactory>
             using (var second = new SharedDbFactory(dbPath))
             {
                 var client = second.CreateClient();
-                var response = await client.GetAsync($"/api/orders/{id}");
+                var response = await client.GetAsync($"/api/v1/orders/{id}");
 
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 var order = await response.Content.ReadFromJsonAsync<OrderResponse>();

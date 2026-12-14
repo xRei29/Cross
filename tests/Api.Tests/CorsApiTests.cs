@@ -20,7 +20,7 @@ public class CorsApiTests : IClassFixture<ApiFactory>
     public async Task Request_FromWebOrigin_GetsAllowOriginHeader()
     {
         var client = _factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/orders");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
         request.Headers.TryAddWithoutValidation("Origin", WebOrigin);
 
         var response = await client.SendAsync(request);
@@ -34,7 +34,7 @@ public class CorsApiTests : IClassFixture<ApiFactory>
     public async Task Request_FromOtherOrigin_GetsNoAllowOriginHeader()
     {
         var client = _factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/orders");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
         request.Headers.TryAddWithoutValidation("Origin", "http://other.example");
 
         var response = await client.SendAsync(request);
@@ -46,7 +46,7 @@ public class CorsApiTests : IClassFixture<ApiFactory>
     public async Task Preflight_FromWebOrigin_IsAllowed()
     {
         var client = _factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Options, "/api/orders");
+        var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/orders");
         request.Headers.TryAddWithoutValidation("Origin", WebOrigin);
         request.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
         request.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
