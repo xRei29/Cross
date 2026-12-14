@@ -139,8 +139,6 @@ Self-contained включає весь .NET runtime, тому не потреб�
 - Wildcard `_` — забагато колонок
 
 ### Додаткові завдання
-- JSON-імпортер (ProductJsonImporter) — вибір за розширенням файлу через switch
-- MixedImporter — розпізнавання різнорідних рядків за префіксом (P/C), повертає ImportResult<object>
 - Статистика імпорту (всього/прийнято/пропущено/% помилок) одним рядком
 
 
@@ -150,7 +148,6 @@ Self-contained включає весь .NET runtime, тому не потреб�
 - Order(Id, CustomerId, Status, Lines) — агрегат, приватний конструктор, фабричний метод Create
 - OrderLine(ProductId, Name, Price, Quantity) — рядок замовлення
 - OrderStatus (enum) — Draft, Confirmed, Cancelled
-- CatalogProduct — доменна обгортка над ProductDto (тиждень 3)
 
 ### Інваріанти
 
@@ -182,11 +179,9 @@ Self-contained включає весь .NET runtime, тому не потреб�
       скасування вже скасованого замовлення: InvalidOperationException — ...
 
 ### DTO vs сутність
-DTO (ProductDto, OrderDto) — незмінний формат даних, без перевірок. Сутність (Order, CatalogProduct) — власник бізнес-правил, гарантує коректний стан. Зв'язок — ToDto/FromDto.
+DTO (ProductDto, OrderDto) — незмінний формат даних, без перевірок. Сутність (Order) — власник бізнес-правил, гарантує коректний стан. Зв'язок — ToDto/FromDto.
 
 ### Додаткові завдання
-- CatalogProductBuilder — ImportResult<ProductDto> → ImportResult<CatalogProduct>, об'єднує помилки парсингу й доменних перевірок
-- OrderPolicy — інваріант на кілька замовлень клієнта, винесений окремо від Order (потребує доступу до інших замовлень — це прийде зі сховищем на тижні 5)
 - OrderStatus як enum з перевіркою дозволених переходів через switch expression у ChangeStatus
 
 
@@ -197,7 +192,6 @@ DTO (ProductDto, OrderDto) — незмінний формат даних, бе�
 - `Core/Storage/InMemoryOrderStore.cs` — реалізація на Dictionary (дані живуть, поки працює процес)
 - `Core/Storage/FileOrderStore.cs` — реалізація на JSON-файлі (дані зберігаються між запусками через OrderDto)
 - `Core/Storage/CachingOrderStore.cs` — декоратор, що кешує список замовлень поверх будь-якого іншого IOrderStore
-- `Cli/StoreFactory.cs` — вибір конкретної реалізації за аргументами командного рядка
 - `Core/Services/OrderService.cs` — сервіс, що працює лише через IOrderStore (CreateOrder, AddLine, Confirm, All, Find)
 - `Core/SampleData.cs` — 15 демозаписів для InMemory-режиму
 - Composition root переміщено в `Cli/Program.cs`: тільки там створюються конкретні класи сховищ
@@ -212,7 +206,7 @@ DTO (ProductDto, OrderDto) — незмінний формат даних, бе�
 | `dotnet run --project src/Cli -- --file --cache` | CachingOrderStore (поверх File) | Файл + кеш одночасно |
 
 ### Ключова ідея
-`OrderService` приймає в конструкторі тип `IOrderStore`, а не конкретний клас — тому його можна використовувати з будь-якою реалізацією сховища без змін у самому сервісі. Вибір конкретної реалізації відбувається один раз, у `StoreFactory`, яку викликає `Program.cs`.
+`OrderService` приймає в конструкторі тип `IOrderStore`, а не конкретний клас — тому його можна використовувати з будь-якою реалізацією сховища без змін у самому сервісі. Вибір конкретної реалізації відбувається один раз, у `Program.cs`.
 
 ### Перевірено
 - Два запуски з `--file` поспіль дають накопичення записів у `data/orders.json` (не перезапис)
